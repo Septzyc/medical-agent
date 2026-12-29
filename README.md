@@ -37,3 +37,9 @@ medical-agent/
     ├── vite.config.js
     └── package.json
 ```
+
+
+###后期可修改的：
+1.语音通话
+2.用户记忆
+3.地图
