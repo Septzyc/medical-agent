@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>医学知识库问答</title>
+<style>
+:root{
+  --ink:#0f1f26; --ink2:#3c5560; --muted:#7b909a; --line:#e4ebef;
+  --bg:#f6f9fa; --card:#fff; --brand:#0d8f7d; --brand-deep:#0a6b60; --brand-soft:#e7f5f1;
+}
+*{box-sizing:border-box;}
+html,body{height:100%;margin:0;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased;
+}
+
+/* 整体：左侧聊天记录 + 右侧对话 */
+.shell{display:flex;height:100vh;width:100%;}
+
+/* 侧栏 */
+.sidebar{
+  width:250px;flex:none;background:#fbfdfd;border-right:1px solid var(--line);
+  display:flex;flex-direction:column;padding:14px 12px;gap:10px;
+}
+.sidebar .brand{
+  display:flex;align-items:center;gap:9px;padding:2px 4px 6px;
+}
+.sidebar .brand .logo{
+  flex:none;width:auto;height:auto;background:none;
+  font-size:20px;line-height:1;
+  display:flex;align-items:center;justify-content:center;
+}
+.sidebar .brand b{font-size:13.5px;font-weight:600;letter-spacing:.2px;}
+.btn-new{
+  font:inherit;font-size:13px;padding:10px 12px;border-radius:10px;cursor:pointer;
+  border:1px solid var(--line);background:#fff;color:var(--ink);text-align:left;
+  display:flex;align-items:center;gap:8px;
+}
+.btn-new:hover{border-color:var(--brand);color:var(--brand-deep);background:var(--brand-soft);}
+.btn-new i{font-style:normal;font-size:15px;line-height:1;color:var(--brand);}
+
+.side-head{display:flex;align-items:center;gap:6px;padding:4px 4px 2px;}
+.side-head span{font-size:12px;color:var(--muted);letter-spacing:.4px;}
+.side-head .sp{flex:1;}
+.side-head button{
+  font:inherit;font-size:11.5px;color:var(--muted);background:none;border:0;cursor:pointer;padding:2px 4px;
+  border-radius:5px;
+}
+.side-head button:hover{color:#e2574c;background:#fdf1f0;}
+
+.sessions{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding-right:2px;}
+.sessions::-webkit-scrollbar{width:6px;}
+.sessions::-webkit-scrollbar-thumb{background:#dbe6ea;border-radius:6px;}
+.empty-hint{font-size:12px;color:#a8b8be;line-height:1.7;padding:10px 6px;}
+.sess{
+  position:relative;border:1px solid transparent;border-radius:9px;padding:9px 26px 9px 10px;
+  cursor:pointer;background:transparent;
+}
+.sess:hover{background:#f2f7f8;}
+.sess.active{background:#fff;border-color:var(--line);box-shadow:0 1px 6px rgba(15,31,38,.05);}
+.sess .t{
+  font-size:13px;line-height:1.45;color:var(--ink);overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;margin-bottom:3px;
+}
+.sess .m{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sess .del{
+  position:absolute;right:6px;top:7px;width:18px;height:18px;line-height:17px;text-align:center;
+  border-radius:5px;font-size:13px;color:#b7c6cc;display:none;
+}
+.sess:hover .del{display:block;}
+.sess .del:hover{background:#fdeceb;color:#e2574c;}
+
+.side-foot{font-size:11px;color:var(--muted);padding:6px 4px 2px;line-height:1.6;border-top:1px solid var(--line);}
+.side-foot .dot{
+  display:inline-block;width:6px;height:6px;border-radius:50%;background:#c8d5da;margin-right:5px;
+}
+.side-foot .dot.ok{background:#17b978;}
+.side-foot .dot.bad{background:#e2574c;}
+
+/* 对话区 */
+.app{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--bg);}
+
+header{
+  display:flex;align-items:center;gap:12px;padding:14px 22px;
+  background:var(--card);border-bottom:1px solid var(--line);flex:none;
+}
+header .logo{
+  flex:none;width:auto;height:auto;background:none;
+  font-size:26px;line-height:1;
+  display:flex;align-items:center;justify-content:center;
+}
+.titles h1{margin:0;font-size:15.5px;font-weight:600;letter-spacing:.2px;}
+.titles p{margin:2px 0 0;font-size:12px;color:var(--muted);}
+.spacer{flex:1;}
+.status{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap;}
+#audBtn{white-space:nowrap;}
+.status .dot{width:7px;height:7px;border-radius:50%;background:#c8d5da;}
+.status .dot.ok{background:#17b978;}
+.status .dot.bad{background:#e2574c;}
+.btn-ghost{
+  font:inherit;font-size:12px;padding:7px 12px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--line);background:#fff;color:var(--ink2);
+}
+.btn-ghost:hover{border-color:#cad9de;color:var(--ink);}
+.h-left{display:flex;align-items:center;gap:6px;flex:none;}
+.btn-icon{
+  flex:none;width:32px;height:32px;border-radius:9px;cursor:pointer;
+  border:1px solid var(--line);background:#fff;color:var(--ink2);
+  display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;padding:0;
+}
+.btn-icon:hover{border-color:var(--brand);color:var(--brand-deep);background:var(--brand-soft);}
+#menuBtn{display:none;}
+
+/* 消息区 */
+main{flex:1;overflow-y:auto;padding:24px 22px 8px;}
+main::-webkit-scrollbar{width:8px;}
+main::-webkit-scrollbar-thumb{background:#cfdde1;border-radius:8px;}
+
+.welcome{max-width:560px;margin:8vh auto 0;text-align:center;}
+.welcome h2{font-size:20px;font-weight:600;margin:0 0 8px;}
+.welcome p{color:var(--muted);font-size:13px;line-height:1.7;margin:0 0 22px;}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;}
+.chip{
+  font:inherit;font-size:13px;padding:9px 14px;border-radius:20px;cursor:pointer;
+  border:1px solid var(--line);background:#fff;color:var(--ink2);
+}
+.chip:hover{border-color:var(--brand);color:var(--brand-deep);background:var(--brand-soft);}
+
+.row{display:flex;gap:10px;margin-bottom:20px;align-items:flex-start;}
+.row.user{flex-direction:row-reverse;}
+
+.avatar{
+  width:30px;height:30px;border-radius:9px;flex:none;font-size:12px;font-weight:600;
+  display:flex;align-items:center;justify-content:center;
+}
+.avatar.ai{background:var(--brand-soft);color:var(--brand-deep);}
+.avatar.me{background:#e9eef1;color:var(--ink2);}
+
+.bubble{
+  max-width:calc(100% - 46px);padding:13px 16px;border-radius:14px;
+  font-size:14.5px;line-height:1.78;word-wrap:break-word;
+}
+.row.ai .bubble{background:var(--card);border:1px solid var(--line);border-top-left-radius:4px;}
+.row.user .bubble{background:var(--brand);color:#fff;border-top-right-radius:4px;}
+
+.bubble h3{font-size:15px;margin:14px 0 6px;font-weight:600;color:var(--brand-deep);}
+.bubble h3:first-child{margin-top:0;}
+.bubble p{margin:0 0 9px;}
+.bubble p:last-child{margin-bottom:0;}
+.bubble ul,.bubble ol{margin:0 0 9px;padding-left:22px;}
+.bubble li{margin:3px 0;}
+.bubble strong{font-weight:600;color:var(--ink);}
+.bubble code{background:#f1f5f6;padding:1px 5px;border-radius:4px;font-size:13px;}
+.row.user .bubble strong{color:#fff;}
+.bubble figure{margin:10px 0 4px;}
+.bubble table{width:100%;border-collapse:collapse;margin:8px 0 12px;font-size:13px;}
+.bubble th,.bubble td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;}
+.bubble th{background:#f3f8f7;color:var(--brand-deep);font-weight:600;white-space:nowrap;}
+.bubble tbody tr:nth-child(even){background:#fafcfc;}
+.bubble img{
+  max-width:100%;display:block;border-radius:10px;border:1px solid var(--line);
+  background:#fff;
+}
+.bubble figcaption{font-size:12px;color:var(--muted);margin-top:6px;}
+
+.typing{display:inline-flex;gap:4px;align-items:center;color:var(--muted);font-size:13px;}
+.typing i{width:5px;height:5px;border-radius:50%;background:var(--muted);animation:bl 1.2s infinite;}
+.typing i:nth-child(2){animation-delay:.2s;}
+.typing i:nth-child(3){animation-delay:.4s;}
+@keyframes bl{0%,60%,100%{opacity:.25;}30%{opacity:1;}}
+
+.sources{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);}
+.sources .cap{font-size:12px;color:var(--muted);margin-bottom:6px;}
+.src{
+  display:block;font-size:12.5px;color:var(--ink2);background:#f7fafb;
+  border:1px solid var(--line);border-radius:8px;padding:7px 10px;margin-bottom:6px;
+}
+
+/* 输入区 */
+footer{flex:none;padding:12px 22px 20px;background:var(--bg);}
+.box{
+  display:flex;gap:10px;align-items:flex-end;background:var(--card);
+  border:1px solid var(--line);border-radius:14px;padding:9px 9px 9px 15px;
+  box-shadow:0 2px 10px rgba(15,31,38,.04);
+}
+.box:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px rgba(13,143,125,.1);}
+textarea{
+  flex:1;border:0;outline:0;resize:none;font:inherit;font-size:14.5px;line-height:1.6;
+  max-height:120px;padding:5px 0;background:transparent;color:var(--ink);
+}
+textarea::placeholder{color:#a8b8be;}
+.send{
+  flex:none;width:36px;height:36px;border:0;border-radius:10px;cursor:pointer;
+  background:var(--brand);color:#fff;font-size:16px;display:flex;align-items:center;justify-content:center;
+}
+.send:hover{background:var(--brand-deep);}
+.send:disabled{background:#c3d6d2;cursor:not-allowed;}
+.attach{
+  flex:none;width:34px;height:34px;border-radius:9px;cursor:pointer;
+  border:1px solid var(--line);background:#fff;font-size:16px;line-height:1;
+  display:flex;align-items:center;justify-content:center;padding:0;
+}
+.attach:hover{border-color:var(--brand);background:var(--brand-soft);}
+.attach:disabled{opacity:.5;cursor:not-allowed;}
+.bubble .thumb{max-width:220px;border-radius:10px;border:1px solid rgba(255,255,255,.35);display:block;margin-bottom:8px;}
+.hint{text-align:center;font-size:11.5px;color:var(--muted);margin-top:8px;}
+
+/* 侧栏里的记忆摘要 */
+.mem-chip{
+  font-size:11.5px;color:var(--ink2);background:var(--brand-soft);border:1px solid #cfe9e2;
+  border-radius:8px;padding:7px 9px;line-height:1.55;margin-top:-2px;
+}
+.mem-chip b{color:var(--brand-deep);font-weight:600;}
+
+/* 弹层 */
+.modal{
+  position:fixed;inset:0;z-index:40;background:rgba(15,31,38,.34);
+  display:none;align-items:center;justify-content:center;padding:20px;
+}
+.modal.open{display:flex;}
+.modal-card{
+  width:100%;max-width:520px;background:#fff;border-radius:16px;padding:22px 22px 18px;
+  box-shadow:0 20px 60px rgba(15,31,38,.22);
+}
+.modal-card h3{margin:0 0 6px;font-size:16.5px;font-weight:600;}
+.modal-card p.sub{margin:0 0 16px;font-size:12.5px;color:var(--muted);line-height:1.65;}
+.aud-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:6px;}
+.aud-opt{
+  font:inherit;text-align:left;cursor:pointer;padding:11px 13px;border-radius:11px;
+  border:1px solid var(--line);background:#fff;
+}
+.aud-opt:hover{border-color:var(--brand);background:var(--brand-soft);}
+.aud-opt.on{border-color:var(--brand);background:var(--brand-soft);}
+.aud-opt b{display:block;font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:2px;}
+.aud-opt span{font-size:11.5px;color:var(--muted);}
+
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:11px;}
+.field label{font-size:12.5px;color:var(--ink2);}
+.field input,.field textarea{
+  font:inherit;font-size:13.5px;border:0;outline:0;background:#f7fafb;border:1px solid var(--line);
+  border-radius:9px;padding:9px 11px;color:var(--ink);width:100%;
+}
+.field textarea{resize:vertical;min-height:58px;line-height:1.6;}
+.field input:focus,.field textarea:focus{border-color:var(--brand);background:#fff;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.modal-foot{display:flex;align-items:center;gap:10px;margin-top:6px;}
+.modal-foot .sp{flex:1;}
+.btn-main{
+  font:inherit;font-size:13.5px;padding:10px 18px;border-radius:10px;cursor:pointer;border:0;
+  background:var(--brand);color:#fff;
+}
+.btn-main:hover{background:var(--brand-deep);}
+.btn-link{
+  font:inherit;font-size:12.5px;color:var(--muted);background:none;border:0;cursor:pointer;padding:6px 2px;
+}
+.btn-link:hover{color:var(--ink2);}
+
+/* 窄屏：侧栏改为抽屉 */
+@media (max-width:820px){
+  #menuBtn{display:inline-block;}
+  .sidebar{
+    position:fixed;left:0;top:0;bottom:0;z-index:20;width:260px;
+    transform:translateX(-100%);transition:transform .22s ease;
+    box-shadow:0 0 30px rgba(15,31,38,.12);
+  }
+  .shell.side-open .sidebar{transform:none;}
+  .shell.side-open::after{
+    content:'';position:fixed;inset:0;background:rgba(15,31,38,.28);z-index:15;
+  }
+}
+@media (max-width:700px){
+  .titles p{display:none;}
+  .status #stat{display:none;}
+  header{padding:12px 14px;gap:9px;}
+  main{padding:18px 14px 8px;}
+  footer{padding:10px 14px 16px;}
+}
+</style>
+</head>
+<body>
+<div class="shell" id="shell">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><div class="logo">🩺</div><b>医学知识库问答</b></div>
+    <button class="btn-new" id="newChat"><i>＋</i>新对话</button>
+    <button class="btn-new" id="memBtn"><i>☺</i>我的信息</button>
+    <div class="mem-chip" id="memChip" hidden></div>
+
+    <div class="side-head">
+      <span>聊天记录</span>
+      <div class="sp"></div>
+      <button id="clearAll" title="清空全部记录">清空</button>
+    </div>
+    <div class="sessions" id="sessions"></div>
+
+    <div class="side-foot">
+      <span class="dot" id="sDot"></span><span id="sStat">连接中…</span>
+    </div>
+  </aside>
+
+  <div class="app">
+    <header>
+      <div class="h-left">
+        <button class="btn-icon" id="menuBtn" title="聊天记录">☰</button>
+        <button class="btn-icon" id="reset" title="新对话" aria-label="新对话">＋</button>
+      </div>
+      <div class="logo">🩺</div>
+      <div class="titles">
+        <h1 id="hTitle">医学知识库问答</h1>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn-ghost" id="audBtn" title="选择这次是给谁问的">对象：成人</button>
+      <div class="status"><span class="dot" id="dot"></span><span id="stat">连接中…</span></div>
+    </header>
+
+    <main id="list"></main>
+
+    <footer>
+      <div class="box">
+        <button class="attach" id="attachBtn" title="上传药盒或化验单照片">📷</button>
+        <input type="file" id="fileInput" accept="image/*" hidden>
+        <textarea id="input" rows="1" placeholder="输入你的问题，Enter 发送，Shift + Enter 换行"></textarea>
+        <button class="send" id="send" title="发送">↑</button>
+      </div>
+      <div class="hint">回答仅供学习参考，不能替代医生诊断 · 可上传药盒或化验单照片提问 · 记录保存在本机浏览器</div>
+    </footer>
+  </div>
+</div>
+
+<!-- 服务对象选择 -->
+<div class="modal" id="audModal">
+  <div class="modal-card">
+    <h3>这次是给谁问的？</h3>
+    <p class="sub">儿童、老人和成人的症状表现、用药剂量都不一样，先说清楚对象，回答才会按对应人群的口径组织。</p>
+    <div class="aud-grid" id="audGrid">
+      <button class="aud-opt" data-aud="adult"><b>成人</b><span>18–64 岁</span></button>
+      <button class="aud-opt" data-aud="child"><b>儿童</b><span>3–12 岁</span></button>
+      <button class="aud-opt" data-aud="infant"><b>婴幼儿</b><span>0–3 岁</span></button>
+      <button class="aud-opt" data-aud="elder"><b>老年人</b><span>65 岁以上</span></button>
+      <button class="aud-opt" data-aud="pregnant"><b>孕期／哺乳期</b></button>
+    </div>
+    <div class="modal-foot">
+      <span class="sp"></span>
+      <button class="btn-link" id="audClose">先关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 个人档案 -->
+<div class="modal" id="memModal">
+  <div class="modal-card">
+    <h3>我的信息</h3>
+    <p class="sub">这些信息会长期记住，之后每次提问都会带上去，回答时会避开你的过敏药、结合你的年龄和长期用药。只存在本机浏览器，不会上传到服务器保存。</p>
+    <div class="grid2">
+      <div class="field"><label>称呼</label><input id="mName" placeholder="如：朱同学 / 我爸"></div>
+      <div class="field"><label>年龄</label><input id="mAge" placeholder="如：58 / 7 岁 3 个月"></div>
+    </div>
+    <div class="field"><label>慢性病 / 既往史</label><input id="mChronic" placeholder="如：高血压、2 型糖尿病"></div>
+    <div class="field"><label>长期用药</label><input id="mMeds" placeholder="如：氨氯地平 5mg 每日一次"></div>
+    <div class="field"><label>过敏史</label><input id="mAllergy" placeholder="如：青霉素、海鲜"></div>
+    <div class="field"><label>其他说明</label><textarea id="mNote" placeholder="孕周、身高体重、正在做的检查等"></textarea></div>
+    <div class="modal-foot">
+      <button class="btn-link" id="memClear">清除档案</button>
+      <span class="sp"></span>
+      <button class="btn-link" id="memClose">取消</button>
+      <button class="btn-main" id="memSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const shell = document.getElementById('shell')
+const list = document.getElementById('list')
+const sessionsBox = document.getElementById('sessions')
+const input = document.getElementById('input')
+const sendBtn = document.getElementById('send')
+const resetBtn = document.getElementById('reset')
+const newChatBtn = document.getElementById('newChat')
+const clearAllBtn = document.getElementById('clearAll')
+const menuBtn = document.getElementById('menuBtn')
+const hTitle = document.getElementById('hTitle')
+
+const WELCOME = `
+  <div class="welcome" id="welcome">
+    <h2>有什么医学问题想了解？</h2>
+    <p>回答会基于本地知识库检索生成，边生成边显示。左侧聊天记录可随时翻回之前的问答。</p>
+    <div class="chips">
+      <button class="chip">高血压平时要注意什么</button>
+      <button class="chip">糖尿病患者饮食禁忌</button>
+      <button class="chip">感冒和流感怎么区分</button>
+      <button class="chip">失眠有哪些调理方法</button>
+      <button class="chip">画一张高血压饮食示意图</button>
+    </div>
+  </div>`
+
+/* ---------- 聊天记录存储（本地浏览器） ---------- */
+const LS_KEY = 'medkb.history.v1'
+let store = { sessions: [], current: null }
+let busy = false
+
+function loadStore() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS_KEY) || '{}')
+    if (Array.isArray(raw.sessions)) {
+      store.sessions = raw.sessions
+        .filter(s => s && Array.isArray(s.turns))
+        .map(s => ({ id: s.id, title: s.title || '对话', ts: s.ts || Date.now(), turns: s.turns }))
+      store.current = raw.current || null
+    }
+  } catch (e) { store = { sessions: [], current: null } }
+}
+
+function saveStore() {
+  // 空会话不落盘，避免列表堆一堆没内容的记录
+  const keep = store.sessions.filter(s => s.turns.length)
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify({ sessions: keep, current: store.current }))
+  } catch (e) { /* 容量满时忽略 */ }
+}
+
+function curSession() {
+  return store.sessions.find(s => s.id === store.current) || null
+}
+
+function fmtTime(ts) {
+  const d = new Date(ts)
+  const p = n => String(n).padStart(2, '0')
+  const today = new Date()
+  const sameDay = d.toDateString() === today.toDateString()
+  const hm = p(d.getHours()) + ':' + p(d.getMinutes())
+  return sameDay ? hm : (p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + hm)
+}
+
+/* ---------- 服务对象与个人档案（长期记忆） ---------- */
+const AUD_KEY = 'medkb.audience.v1'
+const PROFILE_KEY = 'medkb.profile.v1'
+const AUD_LABEL = { adult: '成人', child: '儿童', infant: '婴幼儿', elder: '老年人', pregnant: '孕期/哺乳期' }
+
+let audience = localStorage.getItem(AUD_KEY) || ''
+let profile = {}
+try { profile = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}') || {} } catch (e) { profile = {} }
+
+const audModal = document.getElementById('audModal')
+const memModal = document.getElementById('memModal')
+const audBtn = document.getElementById('audBtn')
+const memBtn = document.getElementById('memBtn')
+const memChip = document.getElementById('memChip')
+
+function audLabel() { return AUD_LABEL[audience] || '未指定' }
+
+function paintAudBtn() {
+  audBtn.textContent = '对象：' + audLabel()
+  document.querySelectorAll('#audGrid .aud-opt').forEach(b => {
+    b.classList.toggle('on', b.getAttribute('data-aud') === audience)
+  })
+}
+
+function setAudience(v) {
+  audience = v || ''
+  localStorage.setItem(AUD_KEY, audience)
+  paintAudBtn()
+  if (audience) audModal.classList.remove('open')
+}
+
+function openAud() { paintAudBtn(); audModal.classList.add('open') }
+
+function profileSummary() {
+  const blank = v => !v || ['无', '没有', '暂无', '无特殊', '否认', '不清楚'].includes(String(v).trim())
+  const parts = []
+  if (!blank(profile.name)) parts.push(profile.name)
+  if (!blank(profile.age)) parts.push(/[岁月周岁天]/.test(profile.age) ? profile.age : profile.age + ' 岁')
+  if (!blank(profile.chronic)) parts.push(profile.chronic)
+  if (!blank(profile.allergy)) parts.push('过敏：' + profile.allergy)
+  return parts.join(' · ')
+}
+
+function paintMemChip() {
+  const s = profileSummary()
+  if (!s) { memChip.hidden = true; memChip.innerHTML = ''; return }
+  memChip.hidden = false
+  memChip.innerHTML = '<b>已记住</b><br>' + esc(s)
+}
+
+function fillMemForm() {
+  document.getElementById('mName').value = profile.name || ''
+  document.getElementById('mAge').value = profile.age || ''
+  document.getElementById('mChronic').value = profile.chronic || ''
+  document.getElementById('mMeds').value = profile.meds || ''
+  document.getElementById('mAllergy').value = profile.allergy || ''
+  document.getElementById('mNote').value = profile.note || ''
+}
+
+function saveProfile() {
+  profile = {
+    name: document.getElementById('mName').value.trim(),
+    age: document.getElementById('mAge').value.trim(),
+    chronic: document.getElementById('mChronic').value.trim(),
+    meds: document.getElementById('mMeds').value.trim(),
+    allergy: document.getElementById('mAllergy').value.trim(),
+    note: document.getElementById('mNote').value.trim(),
+  }
+  const keep = {}
+  for (const k in profile) if (profile[k]) keep[k] = profile[k]
+  profile = keep
+  localStorage.setItem(PROFILE_KEY, JSON.stringify(profile))
+  paintMemChip()
+  memModal.classList.remove('open')
+}
+
+audBtn.addEventListener('click', openAud)
+document.getElementById('audGrid').addEventListener('click', e => {
+  const b = e.target.closest('.aud-opt')
+  if (b) setAudience(b.getAttribute('data-aud'))
+})
+document.getElementById('audClose').addEventListener('click', () => audModal.classList.remove('open'))
+
+memBtn.addEventListener('click', () => { fillMemForm(); memModal.classList.add('open') })
+document.getElementById('memSave').addEventListener('click', saveProfile)
+document.getElementById('memClose').addEventListener('click', () => memModal.classList.remove('open'))
+document.getElementById('memClear').addEventListener('click', () => {
+  profile = {}
+  localStorage.removeItem(PROFILE_KEY)
+  fillMemForm()
+  paintMemChip()
+})
+
+/* ---------- 侧栏渲染 ---------- */
+function renderSessions() {
+  const items = store.sessions.filter(s => s.turns.length)
+    .sort((a, b) => b.ts - a.ts)
+  if (!items.length) {
+    sessionsBox.innerHTML = '<div class="empty-hint">还没有聊天记录，发出第一个问题后会出现在这里。刷新页面也不会丢。</div>'
+    return
+  }
+  sessionsBox.innerHTML = items.map(s => {
+    return `<div class="sess ${s.id === store.current ? 'active' : ''}" data-id="${s.id}">
+      <div class="t">${esc(s.title || '对话')}</div>
+      <div class="m">${fmtTime(s.ts)}</div>
+      <div class="del" data-del="${s.id}" title="删除">×</div>
+    </div>`
+  }).join('')
+}
+
+sessionsBox.addEventListener('click', e => {
+  const del = e.target.closest('[data-del]')
+  if (del) {
+    e.stopPropagation()
+    const id = del.getAttribute('data-del')
+    store.sessions = store.sessions.filter(s => s.id !== id)
+    if (store.current === id) store.current = null
+    saveStore(); renderSessions()
+    if (!store.current) { openSession(null) }
+    return
+  }
+  const item = e.target.closest('.sess')
+  if (item) {
+    openSession(item.getAttribute('data-id'))
+    shell.classList.remove('side-open')
+  }
+})
+
+/* ---------- 渲染工具 ---------- */
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+function inline(s) {
+  return esc(s)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+}
+
+function md(text) {
+  if (!text.trim()) return ''
+  const lines = text.split('\n')
+  let html = '', listType = null
+  const close = () => { if (listType) { html += listType === 'ul' ? '</ul>' : '</ol>'; listType = null } }
+  const isRow = l => /^\s*\|.*\|\s*$/.test(l)
+  const isSep = l => /^\s*\|[\s:|-]+\|\s*$/.test(l)
+  const cells = l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim())
+
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i]
+    const line = raw.replace(/\s+$/, '')
+    if (!line.trim()) { close(); continue }
+    let m
+
+    // 表格：首行 |a|b| + 分隔行 |---|---|
+    if (isRow(line) && i + 1 < lines.length && isSep(lines[i + 1])) {
+      close()
+      const head = cells(line)
+      let body = '<table><thead><tr>' + head.map(c => '<th>' + inline(c) + '</th>').join('') + '</tr></thead><tbody>'
+      i += 2
+      while (i < lines.length && isRow(lines[i])) {
+        const row = cells(lines[i])
+        body += '<tr>' + row.map(c => '<td>' + inline(c) + '</td>').join('') + '</tr>'
+        i++
+      }
+      html += body + '</tbody></table>'
+      i--
+      continue
+    }
+
+    if ((m = line.match(/^#{1,6}\s+(.*)$/))) { close(); html += '<h3>' + inline(m[1]) + '</h3>'; continue }
+    if ((m = line.match(/^!\[([^\]]*)\]\(([^)\s]+)\)\s*$/))) {
+      close()
+      html += '<figure><img src="' + esc(m[2]) + '" alt="' + esc(m[1]) + '">' +
+              (m[1] ? '<figcaption>' + esc(m[1]) + '</figcaption>' : '') + '</figure>'
+      continue
+    }
+    if ((m = line.match(/^[-*•·]\s+(.*)$/))) {
+      if (listType !== 'ul') { close(); html += '<ul>'; listType = 'ul' }
+      html += '<li>' + inline(m[1]) + '</li>'; continue
+    }
+    if ((m = line.match(/^\d+[.、)]\s*(.*)$/))) {
+      if (listType !== 'ol') { close(); html += '<ol>'; listType = 'ol' }
+      html += '<li>' + inline(m[1]) + '</li>'; continue
+    }
+    if (/^-{3,}$/.test(line)) { close(); continue }
+    close()
+    html += '<p>' + inline(line) + '</p>'
+  }
+  close()
+  return html
+}
+
+/* ---------- 建消息 ---------- */
+function addRow(role, text) {
+  const w = document.getElementById('welcome')
+  if (w) w.remove()
+  const row = document.createElement('div')
+  row.className = 'row ' + (role === 'user' ? 'user' : 'ai')
+
+  const av = document.createElement('div')
+  av.className = 'avatar ' + (role === 'user' ? 'me' : 'ai')
+  av.textContent = role === 'user' ? '我' : 'AI'
+
+  const bubble = document.createElement('div')
+  bubble.className = 'bubble'
+  if (role === 'user') {
+    bubble.textContent = text
+  } else {
+    bubble.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>'
+  }
+
+  row.appendChild(av)
+  row.appendChild(bubble)
+  list.appendChild(row)
+  scrollBottom()
+  return bubble
+}
+
+function scrollBottom() {
+  list.scrollTop = list.scrollHeight
+}
+
+/* ---------- 解析流式文本 ---------- */
+function splitAnswer(raw) {
+  let body = raw
+  let sources = []
+  const mark = '----\n参考来源'
+  const i = body.indexOf(mark)
+  if (i >= 0) {
+    const tail = body.slice(i + 4)
+    body = body.slice(0, i)
+    sources = tail.split('\n')
+      .map(l => l.trim())
+      .filter(l => /^\d+[.、]/.test(l))
+  }
+  body = body.replace(/^ai回复生成中。。。[ \n]*/, '')
+  body = body.replace(/ai回复结束\s*$/, '')
+  body = body.replace(/参考来源：\s*$/, '')
+  return { body: body.replace(/^\s+/, ''), sources }
+}
+
+function paint(bubble, raw, streaming) {
+  const { body, sources } = splitAnswer(raw)
+  let html = ''
+  if (body.trim()) {
+    html += md(body)
+  } else if (streaming) {
+    html += '<span class="typing"><i></i><i></i><i></i></span>'
+  }
+  if (sources.length) {
+    html += '<div class="sources"><div class="cap">参考来源</div>'
+    html += sources.map(s => '<span class="src">' + esc(s) + '</span>').join('')
+    html += '</div>'
+  }
+  bubble.innerHTML = html
+  scrollBottom()
+}
+
+/* ---------- 会话操作 ---------- */
+function openSession(id) {
+  store.current = id
+  list.innerHTML = ''
+  const s = curSession()
+  if (s && s.aud) { audience = s.aud; localStorage.setItem(AUD_KEY, audience); paintAudBtn() }
+  if (!s || !s.turns.length) {
+    list.innerHTML = WELCOME
+    hTitle.textContent = '医学知识库问答'
+  } else {
+    for (const t of s.turns) {
+      if (t.role === 'user') addRow('user', t.content)
+      else {
+        const b = addRow('ai', '')
+        paint(b, t.content || '', false)
+      }
+    }
+    hTitle.textContent = s.title || '医学知识库问答'
+  }
+  renderSessions()
+  saveStore()
+  list.scrollTop = 0
+}
+
+function newChat() {
+  if (busy) return
+  store.current = null
+  list.innerHTML = WELCOME
+  hTitle.textContent = '医学知识库问答'
+  renderSessions()
+  saveStore()
+  shell.classList.remove('side-open')
+  openAud()        // 新会话先问一句"这次是给谁问的"
+  input.focus()
+}
+
+function ensureSession(firstQuestion) {
+  let s = curSession()
+  if (!s) {
+    s = { id: 's' + Date.now().toString(36), title: (firstQuestion || '对话').slice(0, 22), ts: Date.now(), turns: [], aud: audience }
+    store.sessions.unshift(s)
+    store.current = s.id
+  }
+  if (!s.aud) s.aud = audience
+  return s
+}
+
+/* ---------- 发送 ---------- */
+async function ask(text) {
+  if (busy || !text.trim()) return
+  busy = true
+  sendBtn.disabled = true
+  input.value = ''
+  input.style.height = 'auto'
+
+  const s = ensureSession(text)
+  const history = s.turns.slice(-6).map(t => ({ role: t.role, content: t.content }))
+
+  addRow('user', text)
+  s.turns.push({ role: 'user', content: text, ts: Date.now() })
+  if (s.title === '新对话') s.title = text.slice(0, 22)
+  hTitle.textContent = s.title
+  s.ts = Date.now()
+  renderSessions()
+  saveStore()
+
+  const bubble = addRow('ai', '')
+  const url = '/chat?question=' + encodeURIComponent(text) +
+              '&history=' + encodeURIComponent(JSON.stringify(history)) +
+              '&audience=' + encodeURIComponent(audience || '') +
+              '&profile=' + encodeURIComponent(JSON.stringify(profile || {}))
+
+  let acc = ''
+  try {
+    const resp = await fetch(url)
+    if (!resp.ok || !resp.body) throw new Error('HTTP ' + resp.status)
+    const reader = resp.body.getReader()
+    const dec = new TextDecoder('utf-8')
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      acc += dec.decode(value, { stream: true })
+      paint(bubble, acc, true)
+    }
+    acc += dec.decode()
+    paint(bubble, acc, false)
+  } catch (err) {
+    bubble.innerHTML = '<p style="color:#e2574c">请求失败：' + esc(err.message) + '</p>'
+  }
+
+  s.turns.push({ role: 'assistant', content: acc, ts: Date.now() })
+  s.ts = Date.now()
+  saveStore()
+  renderSessions()
+
+  busy = false
+  sendBtn.disabled = false
+  input.focus()
+}
+
+/* ---------- 上传照片提问（药盒 / 化验单） ---------- */
+const attachBtn = document.getElementById('attachBtn')
+const fileInput = document.getElementById('fileInput')
+
+function compressImage(file, maxSide = 1200, quality = 0.85) {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('读取文件失败'))
+    reader.onload = () => { img.src = reader.result }
+    img.onerror = () => reject(new Error('图片格式不支持'))
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height))
+      const w = Math.max(1, Math.round(img.width * scale))
+      const h = Math.max(1, Math.round(img.height * scale))
+      const canvas = document.createElement('canvas')
+      canvas.width = w
+      canvas.height = h
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h)
+      resolve(canvas.toDataURL('image/jpeg', quality))
+    }
+    reader.readAsDataURL(file)
+  })
+}
+
+async function askImage(file) {
+  if (busy) return
+  busy = true
+  sendBtn.disabled = true
+  attachBtn.disabled = true
+
+  const question = input.value.trim()
+  input.value = ''
+  input.style.height = 'auto'
+
+  let dataUrl = ''
+  try {
+    dataUrl = await compressImage(file)
+  } catch (err) {
+    busy = false
+    sendBtn.disabled = false
+    attachBtn.disabled = false
+    alert(err.message)
+    return
+  }
+
+  const s = ensureSession(question || '图片提问')
+  const history = s.turns.slice(-6).map(t => ({ role: t.role, content: t.content }))
+
+  const bubbleU = addRow('user', '')
+  bubbleU.innerHTML = '<img class="thumb" src="' + dataUrl + '" alt="上传的图片">' +
+                      (question ? '<div>' + esc(question) + '</div>' : '')
+  const userText = question ? '[图片] ' + question : '[图片] 帮我看看这张照片'
+  s.turns.push({ role: 'user', content: userText, ts: Date.now() })
+  if (s.title === '新对话') s.title = question ? question.slice(0, 22) : '图片提问'
+  if (!s.aud) s.aud = audience
+  hTitle.textContent = s.title
+  s.ts = Date.now()
+  renderSessions()
+  saveStore()
+
+  const bubble = addRow('ai', '')
+
+  try {
+    const resp = await fetch('/api/vision', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        image: dataUrl,
+        question: question,
+        history: history,
+        audience: audience || '',
+        profile: profile || {},
+      }),
+    })
+    const data = await resp.json()
+    if (!resp.ok) throw new Error(data.detail || ('HTTP ' + resp.status))
+
+    let txt = data.answer || ''
+    if (data.sources && data.sources.length) {
+      txt += '\n\n----\n参考来源：\n' + data.sources
+        .map((x, i) => (i + 1) + '. 《' + (x.title || '') + '》· ' + (x.section || '')).join('\n')
+    }
+    paint(bubble, txt, false)
+    s.turns.push({ role: 'assistant', content: txt, ts: Date.now() })
+  } catch (err) {
+    bubble.innerHTML = '<p style="color:#e2574c">识图失败：' + esc(err.message) + '</p>'
+    s.turns.push({ role: 'assistant', content: '识图失败：' + err.message, ts: Date.now() })
+  }
+
+  s.ts = Date.now()
+  saveStore()
+  renderSessions()
+
+  busy = false
+  sendBtn.disabled = false
+  attachBtn.disabled = false
+  input.focus()
+}
+
+attachBtn.addEventListener('click', () => {
+  if (!busy) fileInput.click()
+})
+fileInput.addEventListener('change', () => {
+  const f = fileInput.files && fileInput.files[0]
+  fileInput.value = ''
+  if (f) askImage(f)
+})
+
+/* ---------- 交互 ---------- */
+sendBtn.addEventListener('click', () => ask(input.value))
+
+input.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault()
+    ask(input.value)
+  }
+})
+
+input.addEventListener('input', () => {
+  input.style.height = 'auto'
+  input.style.height = Math.min(input.scrollHeight, 120) + 'px'
+})
+
+list.addEventListener('click', e => {
+  const chip = e.target.closest('.chip')
+  if (chip) ask(chip.textContent)
+})
+
+resetBtn.addEventListener('click', newChat)
+newChatBtn.addEventListener('click', newChat)
+
+clearAllBtn.addEventListener('click', () => {
+  if (busy) return
+  if (!store.sessions.length) return
+  if (!confirm('清空全部聊天记录？该操作不可恢复。')) return
+  store.sessions = []
+  store.current = null
+  localStorage.removeItem(LS_KEY)
+  openSession(null)
+})
+
+menuBtn.addEventListener('click', () => shell.classList.toggle('side-open'))
+shell.addEventListener('click', e => {
+  if (e.target === shell) shell.classList.remove('side-open')
+})
+
+/* ---------- 状态灯 ---------- */
+fetch('/api/health').then(r => r.json()).then(h => {
+  const ok = h.status === 'ok'
+  document.getElementById('dot').className = 'dot ' + (ok ? 'ok' : 'bad')
+  document.getElementById('stat').textContent = ok ? '服务已连接' : '服务异常'
+  const sd = document.getElementById('sDot')
+  if (sd) sd.className = 'dot ' + (ok ? 'ok' : 'bad')
+  const ss = document.getElementById('sStat')
+  if (ss) ss.textContent = ok ? '服务已连接' : '服务异常'
+}).catch(() => {
+  document.getElementById('dot').className = 'dot bad'
+  document.getElementById('stat').textContent = '服务未连接'
+  const sd = document.getElementById('sDot')
+  if (sd) sd.className = 'dot bad'
+  const ss = document.getElementById('sStat')
+  if (ss) ss.textContent = '服务未连接'
+})
+
+/* ---------- 启动：恢复上次记录 ---------- */
+loadStore()
+renderSessions()
+paintAudBtn()
+paintMemChip()
+if (store.current && curSession()) openSession(store.current)
+else openSession(null)
+if (!audience) openAud()
+input.focus()
+</script>
+</body>
+</html>

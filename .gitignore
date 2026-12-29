@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 密钥与配置（绝不入库）
+.env
+.env.*
+!.env.example
+
+# 索引与数据（体积大，不入库）
+backend/data/chroma/
+backend/data/chroma_db/
+backend/data/images/
+backend/data/raw/
+backend/data/*.db
+backend/data/*.sqlite3
+
+# 运行日志
+*.log
+
+# 打包产物
+*.zip
+
+# 文档类（含个人信息，绝不入库）
+*.doc
+*.docx
+*.pdf
+*.xls
+*.xlsx
+*.ppt
+*.pptx
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# 编辑器
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+# 含密码/个人笔记的本地脚本与文件（不上传）
+backend/scripts/db_check.py
+backend/scripts/import_teacher_csv.py
+report/note2.txt
